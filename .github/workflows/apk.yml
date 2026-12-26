@@ -7,7 +7,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 17}
-      - run: unzip -q sonic-android.zip && sh sonic-android/build.sh sonic.sms
+      - run: unzip -q sonic-android.zip && sh sonic-android/build.sh "$(ls *.sms | head -1)"
       - uses: actions/upload-artifact@v4
         with:
           name: sonic-apk
