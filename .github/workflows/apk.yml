@@ -9,6 +9,25 @@ jobs:
         with: {distribution: temurin, java-version: 17}
       - run: |
           unzip -q sonic-android.zip
+          python3 - <<'PY'
+          import re
+          base = 'sonic-android/'
+          # 1. Force landscape on both activities
+          for name in ['GameActivity', 'PickerActivity']:
+              p = base + 'android/' + name + '.java'
+              s = open(p).read()
+              s = re.sub(r'(public class ' + name + r' extends \w+ \{)',
+                  r'\1\n    @Override protected void onCreate(android.os.Bundle b) {\n'
+                  r'        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);\n'
+                  r'        super.onCreate(b);\n    }', s, count=1)
+              open(p, 'w').write(s)
+          # 2. Stretch the picture to fill the screen instead of letterboxing
+          p = base + 'engine/runner/host_sdl.c'
+          s = open(p).read()
+          s = s.replace('SDL_RenderSetLogicalSize(g_ren, crop_w, crop_h);', 'SDL_RenderSetLogicalSize(g_ren, 0, 0);')
+          s = s.replace('SDL_RenderSetLogicalSize(g_ren,g_src.w,g_src.h);', 'SDL_RenderSetLogicalSize(g_ren,0,0);')
+          open(p, 'w').write(s)
+          PY
           sed -i 's/sh gradlew/bash gradlew/' sonic-android/build.sh
           bash sonic-android/build.sh "$(ls *.sms | head -1)"
       - uses: actions/upload-artifact@v4
